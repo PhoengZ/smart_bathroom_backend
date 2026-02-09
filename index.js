@@ -3,6 +3,9 @@ const cors = require("cors");
 const mqtt = require("mqtt");
 const { Server } = require("socket.io");
 const http = require("http");
+const dotenv = require("dotenv");
+
+dotenv.config();
 
 const app = express();
 app.use(cors());
@@ -15,11 +18,11 @@ const io = new Server(server, {
 });
 
 const mqttOptions = {
-  host: "4c48eeb06e4245cbb853718c332afb6a.s1.eu.hivemq.cloud",
+  host: process.env.HOST,
   port: 8883,
   protocol: "mqtts",
-  username: "admin",
-  password: "Admin123",
+  username: process.env.USERNAME,
+  password: process.env.PASSWORD,
 };
 
 const mqttClient = mqtt.connect(mqttOptions);
@@ -62,7 +65,7 @@ io.on("connection", (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT_BACKEND || 3000;
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

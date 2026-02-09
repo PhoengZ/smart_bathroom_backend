@@ -41,17 +41,13 @@ mqttClient.on("message", (incomingTopic, message) => {
 
   try {
     const rawData = message.toString();
-    const jsonData = JSON.parse(rawData);
+    let jsonData = JSON.parse(rawData);
 
     const time = new Date();
-
+    jsonData["timestamp"] = time;
     console.log("Received & Emitting:", jsonData);
 
-    io.emit("update", {
-      rid: jsonData.rid,
-      status: jsonData.status,
-      timestamp: time,
-    });
+    io.emit("update", jsonData);
   } catch (err) {
     console.error(`Error processing message: `, err);
   }
@@ -65,7 +61,7 @@ io.on("connection", (socket) => {
   });
 });
 
-const PORT = process.env.PORT_BACKEND || 3000;
+const PORT = parseInt(process.env.PORT_BACKEND || "3000", 10);
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

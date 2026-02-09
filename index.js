@@ -1,0 +1,69 @@
+const express = require("express");
+const cors = require("cors");
+const mqtt = require("mqtt");
+const { Server } = require("socket.io");
+const http = require("http");
+
+const app = express();
+app.use(cors());
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+  },
+});
+
+const mqttOptions = {
+  host: "4c48eeb06e4245cbb853718c332afb6a.s1.eu.hivemq.cloud",
+  port: 8883,
+  protocol: "mqtts",
+  username: "admin",
+  password: "Admin123",
+};
+
+const mqttClient = mqtt.connect(mqttOptions);
+
+const topic = "sensor/data";
+
+mqttClient.on("connect", () => {
+  console.log(`Connected to HiveMQ Cloud! Subscribing to: ${topic}`);
+  mqttClient.subscribe(topic, (err) => {
+    if (err) console.error("Subscribe error:", err);
+  });
+});
+
+mqttClient.on("message", (incomingTopic, message) => {
+  if (incomingTopic !== topic) return;
+
+  try {
+    const rawData = message.toString();
+    const jsonData = JSON.parse(rawData);
+
+    const time = new Date();
+
+    console.log("Received & Emitting:", jsonData);
+
+    io.emit("update", {
+      rid: jsonData.rid,
+      status: jsonData.status,
+      timestamp: time,
+    });
+  } catch (err) {
+    console.error(`Error processing message: `, err);
+  }
+});
+
+io.on("connection", (socket) => {
+  console.log("New Client connected: " + socket.id);
+
+  socket.on("disconnect", () => {
+    console.log("Client disconnected: " + socket.id);
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
